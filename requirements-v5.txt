@@ -1,0 +1,30 @@
+# Windows x86-64, CPython 3.11.9; tested on RTX 4070 Laptop, driver 591.74.
+# From the project root (PowerShell), using an empty destination:
+# py -3.11 -m venv generated\v5_env
+# .\generated\v5_env\Scripts\python.exe -m pip install --only-binary=:all: --index-url https://pypi.org/simple -r requirements-v5.txt
+# .\generated\v5_env\Scripts\python.exe -m pip check
+# PyTorch is pinned to the official CUDA 12.8 wheel; no model weights included.
+-r requirements-boost.txt
+torch @ https://download-r2.pytorch.org/whl/cu128/torch-2.7.1%2Bcu128-cp311-cp311-win_amd64.whl
+transformers==4.57.1
+tokenizers==0.22.1
+safetensors==0.6.2
+# Transitive dependencies observed in the tested environment.
+certifi==2026.11.20
+charset-normalizer==3.5.3
+colorama==0.4.6
+filelock==4.2.4
+fsspec==2026.9.0
+huggingface-hub==0.36.2
+idna==3.22
+Jinja2==3.1.6
+MarkupSafe==3.0.3
+mpmath==1.3.0
+networkx==3.6.1
+PyYAML==6.0.4
+regex==2026.12.10
+requests==2.34.2
+sympy==1.14.0
+tqdm==4.70.1
+typing_extensions==4.16.0
+urllib3==2.8.0
