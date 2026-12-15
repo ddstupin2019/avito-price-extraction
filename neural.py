@@ -14,6 +14,8 @@ import math
 import os
 import random
 import time
+from collections.abc import Mapping
+from numbers import Real
 from pathlib import Path
 from typing import Callable, Sequence
 
@@ -120,10 +122,13 @@ def _log(value: float, cap: float) -> float:
     return min(math.log1p(max(value, 0.0)) / math.log1p(cap), 1.0)
 
 
-def _prepare(rows, groups, tokenizer):
+def _prepare(rows, groups, tokenizer, *, v7=False):
     """Fixed, label-free features; protect the entire span BEFORE context cropping."""
     if len(rows) != len(groups):
         raise ValueError("rows and candidate groups must have equal lengths")
+    if v7:
+        from v7_features import flags
+
     prepared = []
 
     def tokens(text):
@@ -205,6 +210,9 @@ def _prepare(rows, groups, tokenizer):
                 float(any(o.value > c.value and o.index > c.index for o in group)),
                 float(any(o.value > c.value and o.index < c.index for o in group)),
             ] + [float(reason in c.reasons) for reason in REASONS]
+            if v7:
+                for reason, value in flags(messages, group, c, vertical).items():
+                    numeric[-len(REASONS) + REASONS.index(reason)] = float(value)
             prepared.append((ids, segment_start, span_start, span_end, numeric))
     return prepared
 
@@ -234,7 +242,10 @@ def _model(torch, encoder, metadata_size):
 
 def _batch(torch, prepared, indexes):
     selected = [prepared[i] for i in indexes]
-    width = min(MAX_TOKENS, ((max(len(item[0]) for item in selected) + 7) // 8) * 8)
+    longest = max(len(item[0]) for item in selected)
+    if longest > 384:
+        raise ValueError("prepared sequences must not exceed 384 tokens")
+    width = ((longest + 7) // 8) * 8
     ids, attention, segments, spans, numeric = [], [], [], [], []
     for tokens, segment_start, start, end, metadata in selected:
         pad = width - len(tokens)
@@ -258,9 +269,50 @@ def _regroup(flat, groups):
     return result
 
 
+def _validate_sample_weights(sample_weights, count):
+    """Validate even constant/empty calls; accept only flat positive real weights."""
+    if sample_weights is None:
+        return None
+    if (isinstance(sample_weights, (str, bytes, bytearray, Mapping))
+            or not hasattr(sample_weights, "__len__")
+            or not hasattr(sample_weights, "__getitem__")):
+        raise ValueError("sample_weights must be a flat sequence of positive finite numbers")
+    if len(sample_weights) != count:
+        raise ValueError("sample_weights must align with flattened training candidates")
+    result = []
+    for weight in sample_weights:
+        if isinstance(weight, bool) or not isinstance(weight, Real):
+            raise ValueError("sample_weights must contain positive finite real numbers")
+        try:
+            value = float(weight)
+        except (ValueError, TypeError, OverflowError) as error:
+            raise ValueError("sample_weights must contain positive finite real numbers") from error
+        if not math.isfinite(value) or value <= 0:
+            raise ValueError("sample_weights must contain positive finite real numbers")
+        result.append(value)
+    if len(result) != count:
+        raise ValueError("sample_weights must align with flattened training candidates")
+    return result
+
+
+def _weighted_bce(torch, logits, targets, weights):
+    """Batch BCE / batch weight sum; validated tensor weights, CPU-testable.
+
+    Scaling cancels algebraically and avoids overflow in the sum of large finite
+    weights. Float64 weights also avoid float32 underflow for tiny valid inputs.
+    The unweighted path deliberately does NOT use this helper.
+    """
+    losses = torch.nn.functional.binary_cross_entropy_with_logits(logits, targets, reduction="none")
+    scaled = weights / weights.max()
+    return (losses * scaled).sum() / scaled.sum()
+
+
 def _fit_predict(train_rows, rows, train_candidates, candidates,
-                 progress: Callable[[dict], None] | None = None):
+                 progress: Callable[[dict], None] | None = None, *, v7=False, sample_weights=None,
+                 prepare_fn=None):
     started = time.perf_counter()
+    if v7 and prepare_fn is not None:
+        raise ValueError("v7 cannot be combined with prepare_fn")
     if len(train_rows) != len(train_candidates) or len(rows) != len(candidates):
         raise ValueError("rows and candidate groups must have equal lengths")
     labels = []
@@ -269,6 +321,7 @@ def _fit_predict(train_rows, rows, train_candidates, candidates,
         if not isinstance(target, str) or not target:
             raise ValueError("training rows require non-empty targets")
         labels.extend(int(candidate.text == target) for candidate in group)
+    weights = _validate_sample_weights(sample_weights, len(labels))
     count = sum(map(len, candidates))
     if not count or len(set(labels)) < 2:
         value = float(labels[0]) if labels else 0.0
@@ -279,8 +332,12 @@ def _fit_predict(train_rows, rows, train_candidates, candidates,
     torch.cuda.empty_cache()
     torch.cuda.reset_peak_memory_stats()
     tokenizer, encoder, load_checks = _load_base(torch)
-    train = _prepare(train_rows, train_candidates, tokenizer)
-    held = _prepare(rows, candidates, tokenizer)
+    if prepare_fn is None:
+        train = _prepare(train_rows, train_candidates, tokenizer, v7=v7)
+        held = _prepare(rows, candidates, tokenizer, v7=v7)
+    else:
+        train = prepare_fn(train_rows, train_candidates, tokenizer)
+        held = prepare_fn(rows, candidates, tokenizer)
     model = _model(torch, encoder, len(train[0][4])).cuda()
     del encoder
     groups = []
@@ -299,6 +356,7 @@ def _fit_predict(train_rows, rows, train_candidates, candidates,
     generator = torch.Generator().manual_seed(SEED)
     criterion = torch.nn.BCEWithLogitsLoss()
     y = torch.tensor(labels, dtype=torch.float32, device="cuda")
+    w = None if weights is None else torch.tensor(weights, dtype=torch.float64, device="cuda")
     probe_name = "encoder.layer.0.attention.self.query.weight"
     before = model.encoder.get_parameter(probe_name).detach().clone()
     losses, step = [], 0
@@ -317,7 +375,8 @@ def _fit_predict(train_rows, rows, train_candidates, candidates,
                     group["lr"] = base_lr * scale
                 optimizer.zero_grad(set_to_none=True)
                 logits = model(_batch(torch, train, indexes))
-                loss = criterion(logits, y[indexes])
+                loss = (criterion(logits, y[indexes]) if w is None else
+                        _weighted_bce(torch, logits, y[indexes], w[indexes]))
                 loss.backward()
                 torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0, error_if_nonfinite=True)
                 optimizer.step()
@@ -349,18 +408,24 @@ def _fit_predict(train_rows, rows, train_candidates, candidates,
                  "gpu": torch.cuda.get_device_name(0), "torch": torch.__version__}
         return _regroup(flat, candidates), stats
     finally:
-        del optimizer, model, y, before, groups
+        del optimizer, model, y, w, before, groups
         gc.collect()
         torch.cuda.empty_cache()
 
 
 def fit_predict(train_rows: Sequence[dict], rows: Sequence[dict],
                 train_candidates: Sequence[Sequence[Candidate]],
-                candidates: Sequence[Sequence[Candidate]]) -> list[list[float]]:
+                candidates: Sequence[Sequence[Candidate]], *,
+                v7=False, sample_weights=None) -> list[list[float]]:
     """One probability per candidate in original row/candidate order.
 
     Empty prediction groups remain empty. Empty training returns zero; one-class
     training returns that class, without loading assets or initializing CUDA.
     Targets in prediction rows and all row identifiers are never inspected.
+    v7 opts into five source-local metadata repairs, retaining the fixed layout.
+    Independently, explicit sample_weights opt into per-batch weighted BCE; they
+    must be positive finite reals in flattened training-candidate order. None
+    retains the original unweighted loss arithmetic. Weights never enter features.
     """
-    return _fit_predict(train_rows, rows, train_candidates, candidates)[0]
+    return _fit_predict(train_rows, rows, train_candidates, candidates,
+                        v7=v7, sample_weights=sample_weights)[0]

@@ -57,7 +57,8 @@ def _words(features: Features, prefix: str, text: str) -> None:
 
 
 def _features(messages: list[dict], vertical: str,
-              candidates: list[prices.Candidate], candidate: prices.Candidate) -> Features:
+              candidates: list[prices.Candidate], candidate: prices.Candidate, *,
+              v7: bool = False) -> Features:
     """Use payload, vertical and unchanged candidate metadata, never row labels/IDs."""
     text = messages[candidate.index]["text"]
     left = text[max(0, candidate.start - 100):candidate.start]
@@ -66,6 +67,11 @@ def _features(messages: list[dict], vertical: str,
     offers = [c for c in candidates if "offer" in c.reasons or "budget" in c.reasons]
     offer_maximum = max((c.value for c in offers), default=maximum)
     same_message = [c for c in candidates if c.index == candidate.index]
+    last = candidate == candidates[-1]
+    if v7:
+        final = max(candidates, key=lambda c: (c.index, c.end, c.start))
+        last = (candidate.index == final.index and candidate.start < final.end
+                and candidate.end > final.start)
     numbers: dict[str, float] = {
         "confidence": candidate.confidence,
         "log_value": _log(candidate.value, 1e9),
@@ -86,7 +92,7 @@ def _features(messages: list[dict], vertical: str,
         "is_maximum": float(candidate.value == maximum),
         "is_offer_maximum": float(candidate.value == offer_maximum),
         "highest_confidence": float(candidate.confidence == max(c.confidence for c in candidates)),
-        "last_candidate": float(candidate == candidates[-1]),
+        "last_candidate": float(last),
         "question_after": float("?" in right[:30]),
         "has_digits": float(any(char.isdigit() for char in candidate.text)),
     }
