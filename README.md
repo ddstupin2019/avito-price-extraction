@@ -76,6 +76,8 @@ solution.write_answer(output, test_rows, predictions)
 .\generated\v5_env\Scripts\python.exe -B .\v6.py validate --train .\train.csv --val .\val.csv --method hybrid
 ```
 
+V10 — экспериментальная ветка только для Services, не новая рекомендация и не результат Stepik. Сильная замена улучшила Services grouped OOF F1 (**0.679466→0.721044**), но на повторно использованной локальной валидации ухудшила (**0.680412→0.659794**); V6 Hybrid остаётся текущей рекомендацией. Подробности и ограничения — в [журнале экспериментов](EXPERIMENTS.md).
+
 ## Устройство проекта
 
 - [v6.py](v6.py), [v6_base.py](v6_base.py), [v6_meta.py](v6_meta.py) — текущая V6 Hybrid, кэши базовых оценок, метамодели и вложенная оценка; используются окружение V5 и локальный энкодер.
