@@ -9,10 +9,10 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import focus
-import spans
-import v3
-import v4
+from approaches.v4 import focus
+from approaches.v3 import spans
+from approaches.v3 import v3
+from approaches.v4 import v4
 
 
 def row(chat_id, messages, target=None, vertical="Goods"):
@@ -198,7 +198,7 @@ class V4PredictionTests(unittest.TestCase):
                     writer = csv.DictWriter(handle, fieldnames=fields)
                     writer.writeheader()
                     writer.writerows(data)
-            command = [sys.executable, "-B", str(Path(v4.__file__).resolve()), "predict",
+            command = [sys.executable, "-B", "-m", "approaches.v4.v4", "predict",
                        "--train", str(train_path), "--test", str(test_path),
                        "--output", str(output)]
             result = subprocess.run(command, capture_output=True, timeout=60)

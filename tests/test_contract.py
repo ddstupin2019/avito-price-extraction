@@ -6,8 +6,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from prices import baseline
-from solution import score, write_answer
+from approaches.v1.prices import baseline
+from approaches.common.solution import score, write_answer
 
 
 def row(chat_id, vertical, target):

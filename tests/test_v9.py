@@ -10,7 +10,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-import solution
+from approaches.common import solution
 
 
 def group(*texts):
@@ -34,27 +34,27 @@ def synthetic_rows():
 
 class GoldTests(unittest.TestCase):
     def test_methods_are_frozen(self):
-        import v9_model
+        from approaches.v9 import v9_model
 
         self.assertEqual(v9_model.METHODS, ("listwise", "aux", "interaction"))
 
     def test_gold_includes_all_exact_repeated_texts(self):
-        import v9_model
+        from approaches.v9 import v9_model
 
         self.assertEqual(v9_model._gold(group("10", "10 ", "10", "20"), "10"), [1, 3])
 
     def test_none_supervision_is_null_index_for_nonempty_group(self):
-        import v9_model
+        from approaches.v9 import v9_model
 
         self.assertEqual(v9_model._gold(group("10"), "NONE"), [0])
 
     def test_empty_group_has_no_supervision_even_for_none(self):
-        import v9_model
+        from approaches.v9 import v9_model
 
         self.assertEqual(v9_model._gold([], "NONE"), [])
 
     def test_missing_positive_is_not_converted_to_none(self):
-        import v9_model
+        from approaches.v9 import v9_model
 
         self.assertEqual(v9_model._gold(group("10"), "20"), [])
 
@@ -65,7 +65,7 @@ class LossTests(unittest.TestCase):
             import torch
         except ImportError:
             self.skipTest("CPU torch is unavailable")
-        import v9_model
+        from approaches.v9 import v9_model
 
         self.torch = torch
         self.model = v9_model
@@ -122,18 +122,18 @@ class LossTests(unittest.TestCase):
 
 class PredictionTests(unittest.TestCase):
     def test_repeated_exact_text_probability_is_summed(self):
-        import v9
+        from approaches.v9 import v9
 
         self.assertEqual(v9.predict_text("Goods", group("10", "20", "10"),
                                          [0.21, 0.35, 0.21]), "10")
 
     def test_tied_text_mass_prefers_first_occurrence(self):
-        import v9
+        from approaches.v9 import v9
 
         self.assertEqual(v9.predict_text("Goods", group("20", "10"), [0.45, 0.45]), "20")
 
     def test_strict_vertical_thresholds(self):
-        import v9
+        from approaches.v9 import v9
 
         for vertical, threshold in (("Services", 0.33), ("Goods", 0.40),
                                     ("Realty", 0.40), ("Transport", 0.40)):
@@ -143,12 +143,12 @@ class PredictionTests(unittest.TestCase):
                                                  [threshold + 0.00001]), "10")
 
     def test_empty_group_returns_none(self):
-        import v9
+        from approaches.v9 import v9
 
         self.assertEqual(v9.predict_text("Goods", [], []), "NONE")
 
     def test_invalid_probability_vectors_are_rejected(self):
-        import v9
+        from approaches.v9 import v9
 
         cases = ([0.2], [0.2, 0.3, 0.1], [float("nan"), 0.1],
                  [float("inf"), 0.1], [-0.01, 0.1], [0.6, 0.40002])
@@ -157,7 +157,7 @@ class PredictionTests(unittest.TestCase):
                 v9.predict_text("Goods", group("10", "20"), probs)
 
     def test_probability_mass_tolerance_is_accepted(self):
-        import v9
+        from approaches.v9 import v9
 
         self.assertEqual(v9.predict_text("Goods", group("10", "20"),
                                          [0.6, 0.400005]), "10")
@@ -166,8 +166,8 @@ class PredictionTests(unittest.TestCase):
 class EvaluationTests(unittest.TestCase):
     def test_grouped_oof_model_boundary_and_aggregate(self):
         """Use empty cache and a zero-probability model; train labels may be visible."""
-        import v9
-        import v9_model
+        from approaches.v9 import v9
+        from approaches.v9 import v9_model
 
         rows = synthetic_rows()
         calls = []
@@ -205,7 +205,7 @@ class AccumulationTests(unittest.TestCase):
             import torch
         except ImportError:
             self.skipTest("CPU torch is unavailable")
-        import v9_model
+        from approaches.v9 import v9_model
 
         self.torch = torch
         self.model_module = v9_model
@@ -267,8 +267,8 @@ class AccumulationTests(unittest.TestCase):
 
 class CacheTests(unittest.TestCase):
     def run_evaluation(self, cache_dir, environment):
-        import v9
-        import v9_model
+        from approaches.v9 import v9
+        from approaches.v9 import v9_model
 
         calls = []
 
@@ -315,11 +315,11 @@ class RuntimeOrderTests(unittest.TestCase):
     def run_until_probe(self, runtime_error=None):
         import torch
 
-        import neural
-        import prepare_encoder
+        from approaches.v5 import neural
+        from approaches.v5 import prepare_encoder
 
-        v9 = importlib.import_module("v9")
-        v9_model = importlib.import_module("v9_model")
+        v9 = importlib.import_module("approaches.v9.v9")
+        v9_model = importlib.import_module("approaches.v9.v9_model")
         events = []
 
         class ProbeReached(Exception):
@@ -380,7 +380,7 @@ class InteractionHeadTests(unittest.TestCase):
             import torch
         except ImportError:
             self.skipTest("CPU torch is unavailable")
-        import v9_model
+        from approaches.v9 import v9_model
 
         encoder = torch.nn.Module()
         encoder.config = SimpleNamespace(hidden_size=8)

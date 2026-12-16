@@ -4,8 +4,8 @@ import json
 import unittest
 from unittest.mock import patch
 
-import prices
-import selector
+from approaches.v1 import prices
+from approaches.v2 import selector
 
 
 def row(chat_id, text, target=None):

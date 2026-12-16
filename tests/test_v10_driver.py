@@ -8,12 +8,12 @@ from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
 
-import prices
-import solution
-import v6
-import v6_base
-import v10
-import v10_strong
+from approaches.v1 import prices
+from approaches.common import solution
+from approaches.v6 import v6
+from approaches.v6 import v6_base
+from approaches.v10 import v10
+from approaches.v10 import v10_strong
 
 
 def fixture():

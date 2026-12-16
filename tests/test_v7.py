@@ -9,9 +9,9 @@ from contextlib import ExitStack
 from pathlib import Path
 from unittest.mock import patch
 
-import neural
-import prices
-import selector
+from approaches.v5 import neural
+from approaches.v1 import prices
+from approaches.v2 import selector
 
 
 class Tokenizer:
@@ -89,7 +89,7 @@ class PreparedFeaturesTests(unittest.TestCase):
 
 class FlagTests(unittest.TestCase):
     def test_currency_scale_and_unit_distinctions(self):
-        import v7_features
+        from approaches.v7 import v7_features
         cases = [("500 рублей", "500 рублей", (1, 0, 0)),
                  ("$500", "$500", (1, 0, 0)),
                  ("12 тыс.", "12 тыс.", (0, 1, 0)),
@@ -109,7 +109,7 @@ class FlagTests(unittest.TestCase):
                 self.assertEqual(tuple(flags[k] for k in ("currency", "scale", "unit")), expected)
 
     def test_no_spill_from_other_number(self):
-        import v7_features
+        from approaches.v7 import v7_features
         msgs = messages("500 рублей в час, а за 900 куплю")
         first = candidate(msgs, "500 рублей")
         second = candidate(msgs, "900", value=900)
@@ -119,8 +119,8 @@ class FlagTests(unittest.TestCase):
         self.assertFalse(flags["scale"])
 
     def test_rate_boundaries_reach_both_models(self):
-        import v7_features
-        import v7_services
+        from approaches.v7 import v7_features
+        from approaches.v7 import v7_services
 
         cases = [("500 за материал", "500", False),
                  ("500 в Москве", "500", False),
@@ -141,8 +141,8 @@ class FlagTests(unittest.TestCase):
                 self.assertEqual(features["v7:services:rate:adjacent"], float(expected))
 
     def test_competitor_rate_does_not_transfer_to_own_offer(self):
-        import v7_features
-        import v7_services
+        from approaches.v7 import v7_features
+        from approaches.v7 import v7_services
 
         msgs = messages("Конкурент просит 900 руб в час, мой бюджет 500 руб")
         competitor = candidate(msgs, "900 руб", value=900)
@@ -187,7 +187,7 @@ class LastMentionTests(unittest.TestCase):
 
 class WeightTests(unittest.TestCase):
     def test_flat_positive_and_hard_alignment(self):
-        import v7_services
+        from approaches.v7 import v7_services
         msgs = messages("Предлагаю 500 рублей или 700 рублей")
         positive = candidate(msgs, "500 рублей", reasons=("offer",))
         competitor = candidate(msgs, "700 рублей", value=700, reasons=("offer",))
@@ -205,21 +205,21 @@ class WeightTests(unittest.TestCase):
                 self.assertTrue(all(isinstance(x, float) for x in actual))
 
     def test_reject_invalid_mode_and_row_alignment(self):
-        import v7_services
+        from approaches.v7 import v7_services
         with self.assertRaises((ValueError, TypeError)):
             v7_services.weights([], [], "unknown")
         with self.assertRaises((ValueError, TypeError)):
             v7_services.weights([row(messages("Привет"))], [], "hard")
 
     def test_hard_does_not_promote_unrelated_number(self):
-        import v7_services
+        from approaches.v7 import v7_services
         msgs = messages("Вес 200 кг")
         c = candidate(msgs, "200", value=200)
         for mode in ("positive", "hard"):
             self.assertEqual(list(v7_services.weights([row(msgs)], [[c]], mode)), [1.])
 
     def test_spoken_price_hard_negative_and_unreachable_gold(self):
-        import v7_services
+        from approaches.v7 import v7_services
 
         msgs = messages("Предлагаю две тысячи рублей, либо 500 рублей")
         spoken = candidate(msgs, "две тысячи рублей", value=2000)
@@ -281,7 +281,7 @@ class NeuralWeightsTests(unittest.TestCase):
 
 class OrchestrationTests(unittest.TestCase):
     def setUp(self):
-        import v7
+        from approaches.v7 import v7
         self.v7 = v7
         self.rows = [row(messages("за 500 рублей куплю"), vertical=vertical, target="secret")
                      for vertical in ("Goods", "Services", "Transport")]
@@ -421,7 +421,7 @@ class OrchestrationTests(unittest.TestCase):
 
 class RealCacheTests(unittest.TestCase):
     def setUp(self):
-        import v7
+        from approaches.v7 import v7
         self.v7 = v7
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)

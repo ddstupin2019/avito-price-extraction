@@ -8,9 +8,9 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-import v8
-import v8_data
-import v8_model
+from approaches.v8 import v8
+from approaches.v8 import v8_data
+from approaches.v8 import v8_model
 
 
 class CharTokenizer:

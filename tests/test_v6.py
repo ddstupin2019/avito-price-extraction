@@ -8,11 +8,11 @@ from collections import Counter
 from pathlib import Path
 from unittest.mock import patch
 
-import solution
-import v4
-import v6
-import v6_base
-import v6_meta
+from approaches.common import solution
+from approaches.v4 import v4
+from approaches.v6 import v6
+from approaches.v6 import v6_base
+from approaches.v6 import v6_meta
 
 
 BASES = ("logistic", "boost", "focus", "neural")

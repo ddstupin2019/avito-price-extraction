@@ -3,8 +3,8 @@
 import json
 import unittest
 
-import v10
-import v11_metrics
+from approaches.v10 import v10
+from approaches.v11 import v11_metrics
 
 
 class MetricsTests(unittest.TestCase):

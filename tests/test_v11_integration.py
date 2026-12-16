@@ -8,11 +8,11 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-import prices
-import solution
-import v10
-import v11
-import v11_model
+from approaches.v1 import prices
+from approaches.common import solution
+from approaches.v10 import v10
+from approaches.v11 import v11
+from approaches.v11 import v11_model
 
 
 def synthetic_rows():

@@ -6,7 +6,7 @@ Validation errors are assumed to be ValueError, consistent with prior versions.
 import json
 import unittest
 
-import prices
+from approaches.v1 import prices
 
 
 def row(index, vertical="Services"):
@@ -28,7 +28,7 @@ def group(item):
 
 class ViewsTests(unittest.TestCase):
     def test_views_preserve_full_training_and_services_held_order_and_privacy(self):
-        import v11
+        from approaches.v11 import v11
 
         rows = [row(0, "Goods"), row(1), row(2), row(3, "Goods"), row(4)]
         groups = [group(item) for item in rows]
@@ -52,7 +52,7 @@ class FitFoldTests(unittest.TestCase):
         self.train_groups = [group(item) for item in self.train_rows]
 
     def test_empty_held_groups_return_three_aligned_empty_lists_for_positive_seeds(self):
-        import v11_model
+        from approaches.v11 import v11_model
 
         held = [{"payload": row(i)["payload"], "vertical": "Services"} for i in (2, 3)]
         for seed in (1, 42, 137):
@@ -65,7 +65,7 @@ class FitFoldTests(unittest.TestCase):
                 })
 
     def test_empty_held_rows_return_empty_lists(self):
-        import v11_model
+        from approaches.v11 import v11_model
 
         result = v11_model.fit_fold(
             self.train_rows, [], self.train_groups, [], seed=42
@@ -73,13 +73,13 @@ class FitFoldTests(unittest.TestCase):
         self.assertEqual(result, {"services_only": [], "general": [], "adapted": []})
 
     def test_rejects_non_services_held_row(self):
-        import v11_model
+        from approaches.v11 import v11_model
 
         with self.assertRaises(ValueError):
             v11_model.fit_fold(self.train_rows, [self.goods], self.train_groups, [[]], seed=42)
 
     def test_rejects_no_usable_services_training_candidates(self):
-        import v11_model
+        from approaches.v11 import v11_model
 
         for rows, groups in (([self.goods], [group(self.goods)]),
                              (self.train_rows, [group(self.goods), []]), ([], [])):
@@ -87,13 +87,13 @@ class FitFoldTests(unittest.TestCase):
                 v11_model.fit_fold(rows, [], groups, [], seed=42)
 
     def test_rejects_training_row_group_misalignment(self):
-        import v11_model
+        from approaches.v11 import v11_model
 
         with self.assertRaises(ValueError):
             v11_model.fit_fold(self.train_rows, [], self.train_groups[:1], [], seed=42)
 
     def test_rejects_held_row_group_misalignment(self):
-        import v11_model
+        from approaches.v11 import v11_model
 
         with self.assertRaises(ValueError):
             v11_model.fit_fold(self.train_rows, [self.service], self.train_groups, [], seed=42)

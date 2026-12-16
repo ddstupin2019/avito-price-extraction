@@ -11,11 +11,11 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import neural
-import prices
-import v3
-import v4
-import v5
+from approaches.v5 import neural
+from approaches.v1 import prices
+from approaches.v3 import v3
+from approaches.v4 import v4
+from approaches.v5 import v5
 
 
 def row(identifier, text, *, side=False, vertical="Goods", target=None):
@@ -209,7 +209,7 @@ class V5Tests(unittest.TestCase):
                     writer = csv.DictWriter(handle, fieldnames=fields)
                     writer.writeheader()
                     writer.writerows(data)
-            command = [sys.executable, "-B", str(Path(v5.__file__).resolve()), "predict",
+            command = [sys.executable, "-B", "-m", "approaches.v5.v5", "predict",
                        "--train", str(train), "--test", str(test), "--output", str(output)]
             environment = dict(os.environ, CUDA_VISIBLE_DEVICES="")
             result = subprocess.run(command, capture_output=True, timeout=60, env=environment)

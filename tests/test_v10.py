@@ -6,10 +6,10 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
-import prices
-import v10_audit
-import v10_model
-import v10_verify
+from approaches.v1 import prices
+from approaches.v10 import v10_audit
+from approaches.v10 import v10_model
+from approaches.v10 import v10_verify
 
 
 def make_row(text, *, target="NONE", vertical="Services", identifier="synthetic"):
@@ -165,8 +165,8 @@ class ModelTests(unittest.TestCase):
     def test_constant_one_class_and_empty_predictions_do_not_touch_runtime(self):
         row = make_row("За 500 рублей", target="500")
         item = candidate("500", "За 500 рублей")
-        with (patch("neural._runtime", side_effect=AssertionError("no runtime")),
-              patch("prepare_v10.load_base", side_effect=AssertionError("no assets"))):
+        with (patch("approaches.v5.neural._runtime", side_effect=AssertionError("no runtime")),
+              patch("approaches.v10.prepare_v10.load_base", side_effect=AssertionError("no assets"))):
             self.assertEqual(v10_model.fit_predict([row], [make_row("За 700 рублей")],
                                                   [[item]], [[candidate("700", "За 700 рублей")]]),
                              [[1.0]])

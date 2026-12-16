@@ -9,8 +9,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-import prices
-import v10_strong as strong
+from approaches.v1 import prices
+from approaches.v10 import v10_strong as strong
 
 
 @unittest.skipUnless(os.name == "nt", "Windows reparse protections")

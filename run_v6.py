@@ -8,7 +8,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-import solution
+from approaches.common import solution
 
 
 class _ArgumentParser(argparse.ArgumentParser):
@@ -63,7 +63,7 @@ def main(argv=None):
     try:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(dir=args.output.parent, prefix=".run_v6-") as temp_dir:
-            import v6
+            from approaches.v6 import v6
 
             features = [{"payload": row["payload"], "vertical": row["vertical"]}
                         for row in inference]

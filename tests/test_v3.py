@@ -5,10 +5,10 @@ import math
 import unittest
 from unittest.mock import patch
 
-import boost
-import prices
-import spans
-import v3
+from approaches.v3 import boost
+from approaches.v1 import prices
+from approaches.v3 import spans
+from approaches.v3 import v3
 
 
 def row(text, target=None, vertical="Goods"):

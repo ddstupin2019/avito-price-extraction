@@ -4,8 +4,8 @@ import json
 import unittest
 from collections import Counter
 
-import prices
-import solution
+from approaches.v1 import prices
+from approaches.common import solution
 
 
 def row(chat_id, text, vertical="Goods", target="NONE"):

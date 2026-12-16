@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import v6
+from approaches.v6 import v6
 
 GENERATED = Path(__file__).resolve().parents[1] / "generated"
 PAYLOAD = json.dumps([{"side": False, "text": 'За 12,5к, "да"'}], ensure_ascii=False)

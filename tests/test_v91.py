@@ -7,11 +7,11 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import neural
-import solution
-import v4
-import v5
-from prices import Candidate
+from approaches.v5 import neural
+from approaches.common import solution
+from approaches.v4 import v4
+from approaches.v5 import v5
+from approaches.v1.prices import Candidate
 
 METHODS = ("wide", "three", "long", "marked", "priority")
 
@@ -64,12 +64,12 @@ class BatchContract(unittest.TestCase):
 
 class ContextContract(unittest.TestCase):
     def test_methods_are_frozen(self):
-        import v91_context
+        from approaches.v91 import v91_context
 
         self.assertEqual(v91_context.METHODS, METHODS)
 
     def test_metadata_order_and_protected_span_for_every_method(self):
-        import v91_context
+        from approaches.v91 import v91_context
 
         row, first = sample([{"side": False, "text": "за 1234 рублей и 1234"}], 0)
         second = Candidate("1234", 0, 17, 21, 1234, 0.3)
@@ -88,7 +88,7 @@ class ContextContract(unittest.TestCase):
                     self.assertLessEqual(len(ids), 160 if method in ("wide", "three") else 384)
 
     def test_only_payload_and_vertical_are_features(self):
-        import v91_context
+        from approaches.v91 import v91_context
 
         row, candidate = sample([{"side": False, "text": "за 1234 рублей"}], 0)
         other = dict(row, chat_id="secret", target="different")
@@ -98,7 +98,7 @@ class ContextContract(unittest.TestCase):
                                  v91_context.prepare([other], [[candidate]], Tokenizer(), method=method))
 
     def test_neighborhood_limits_and_roles(self):
-        import v91_context
+        from approaches.v91 import v91_context
 
         messages = [{"side": bool(i % 2), "text": chr(65 + i) * 5} for i in range(9)]
         messages[4]["text"] = "1234"
@@ -117,8 +117,8 @@ class ContextContract(unittest.TestCase):
 
 class EvaluationContract(unittest.TestCase):
     def test_grouped_oof_blend_and_label_isolation(self):
-        import v91
-        import v91_context
+        from approaches.v91 import v91
+        from approaches.v91 import v91_context
 
         rows = []
         for i in range(10):
@@ -163,7 +163,7 @@ class EvaluationContract(unittest.TestCase):
 
 class AddedContextContract(unittest.TestCase):
     def test_wide_allocates_more_neighbor_content_than_v5(self):
-        import v91_context
+        from approaches.v91 import v91_context
 
         messages = [{"side": True, "text": "A" * 80},
                     {"side": False, "text": "1234"},
@@ -177,7 +177,7 @@ class AddedContextContract(unittest.TestCase):
         self.assertLessEqual(len(wide), 160)
 
     def test_priority_retains_distant_price_cue_when_budget_overflows(self):
-        import v91_context
+        from approaches.v91 import v91_context
 
         messages = [{"side": True, "text": "цена 8888 рублей"}]
         messages += [{"side": bool(i % 2), "text": "x" * 100} for i in range(8)]
@@ -191,8 +191,8 @@ class AddedContextContract(unittest.TestCase):
 
 class AddedEvaluationContract(unittest.TestCase):
     def test_v5_strict_threshold_and_tie_selection(self):
-        import v91
-        import v91_context
+        from approaches.v91 import v91
+        from approaches.v91 import v91_context
 
         rows = []
         for i in range(10):
@@ -223,8 +223,8 @@ class AddedEvaluationContract(unittest.TestCase):
 
     def test_v5_boundary_just_above_threshold(self):
         """The float immediately above 0.5 must not be rounded to the threshold."""
-        import v91
-        import v91_context
+        from approaches.v91 import v91
+        from approaches.v91 import v91_context
 
         rows = [{"chat_id": str(i), "vertical": "Transport", "target": "NONE",
                  "payload": json.dumps([{"side": False, "text": f"За 1200 рублей {i}"}],
@@ -248,7 +248,7 @@ class AddedEvaluationContract(unittest.TestCase):
 
 class ExtendedContextContract(unittest.TestCase):
     def test_marked_distinguishes_separate_grouped_and_decimal_numbers(self):
-        import v91_context
+        from approaches.v91 import v91_context
 
         examples = (("10 20", "<num>10</num> <num>20</num>"),
                     ("1 200 000,50", "<num>1 200 000,50</num>"),
@@ -263,14 +263,14 @@ class ExtendedContextContract(unittest.TestCase):
                 self.assertTrue(contains(ids, expected))
 
     def test_wide_equals_v5_on_short_untruncated_input(self):
-        import v91_context
+        from approaches.v91 import v91_context
 
         row, candidate = sample([{"side": False, "text": "за 1234 рублей"}], 0)
         self.assertEqual(v91_context.prepare([row], [[candidate]], Tokenizer(), method="wide"),
                          neural._prepare([row], [[candidate]], Tokenizer()))
 
     def test_marked_other_numbers_in_both_roles_and_target_turn(self):
-        import v91_context
+        from approaches.v91 import v91_context
 
         messages = [{"side": True, "text": "цена 8765"},
                     {"side": False, "text": "раньше 4321, сейчас 1234, потом 7654"},
@@ -287,7 +287,7 @@ class ExtendedContextContract(unittest.TestCase):
         self.assertFalse(contains(ids, "<num>1234</num>"))
 
     def test_marked_crop_never_emits_partial_number_marker(self):
-        import v91_context
+        from approaches.v91 import v91_context
 
         messages = [{"side": True, "text": ("x" * 170) + "88888888" + ("x" * 170)},
                     {"side": False, "text": "1234"},
@@ -301,7 +301,7 @@ class ExtendedContextContract(unittest.TestCase):
         self.assertEqual(text.count("<num>"), text.count("</num>"))
 
     def test_priority_long_cost_message_consumes_budget_before_filler(self):
-        import v91_context
+        from approaches.v91 import v91_context
 
         messages = [{"side": True, "text": "цена 8888 " * 100},
                     {"side": False, "text": "q" * 500},
@@ -314,7 +314,7 @@ class ExtendedContextContract(unittest.TestCase):
         self.assertLessEqual(len(ids), 384)
 
     def test_neighbor_labels_match_v5_without_numeric_offset(self):
-        import v91_context
+        from approaches.v91 import v91_context
 
         messages = [{"side": True, "text": "hello"},
                     {"side": False, "text": "1234"},
@@ -368,9 +368,9 @@ class PreparationHookContract(unittest.TestCase):
 
 class CacheContract(unittest.TestCase):
     def test_cache_only_miss_hit_and_changed_input_miss_without_refit(self):
-        import v9
-        import v91
-        import v91_context
+        from approaches.v9 import v9
+        from approaches.v91 import v91
+        from approaches.v91 import v91_context
 
         rows = [{"chat_id": str(i), "vertical": "Goods", "target": "NONE",
                  "payload": json.dumps([{"side": False, "text": f"За 1200 рублей {i}"}],

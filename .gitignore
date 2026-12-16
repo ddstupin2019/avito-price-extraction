@@ -21,6 +21,8 @@ task.txt
 *.pem
 *.key
 *.safetensors
+*.cbm
+state.json.gz
 *.pt
 *.pth
 *.onnx

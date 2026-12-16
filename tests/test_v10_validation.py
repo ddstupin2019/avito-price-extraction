@@ -5,10 +5,10 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import solution
-import v6_base
-import v10_model
-import v10_validate
+from approaches.common import solution
+from approaches.v6 import v6_base
+from approaches.v10 import v10_model
+from approaches.v10 import v10_validate
 
 
 def make_row(identifier, text, *, vertical="Services", target="NONE"):

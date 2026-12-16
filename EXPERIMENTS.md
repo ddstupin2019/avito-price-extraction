@@ -1,10 +1,12 @@
-# Эксперименты: от правил к V11
+# Эксперименты: от правил к V12
 
 Мы развивали извлечение цены от правил до ансамбля V5, затем проверили смешивание V6, исправления признаков V7, извлечение подстроки V8, верхнюю границу по разметке V8.3a, выбор кандидата на уровне диалога V9, расширение контекста V9.1 и Services-ветки V10.3/V11. Здесь собраны решения, ошибки и результаты по исходному коду и сохранённым агрегатным отчётам; результаты Stepik приведены со слов авторов проекта. Это ретроспектива экспериментов, а не восстановленная история коммитов.
 
 **Текущая рекомендация — V6 Hybrid** на основании последнего сообщённого пользователем результата Stepik: **0.83711**, на **0.00514** выше V5. Для Services используется **V5**, для Goods, Realty и Transport — **gate**. Результат не проверялся независимо. Упоминаемые ниже решения оставить V5 — исторические решения экспериментов, а не текущая рекомендация. Результаты генеративной LLM приведены только в архиве.
 
-Навигация: [протокол](#протокол-и-ограничения) · [EDA](#что-показала-eda) · [V1–V5](#основная-линия-v1v5) · [V6](#v6-проверка-абляций-и-метамоделей) · [V7](#v7-исправления-признаков-и-services) · [V8](#v80v82-прямое-извлечение-подстроки) · [V8.3a](#v83a-проверка-верхней-границы-по-разметке) · [V9](#v90-выбор-кандидата-на-уровне-диалога) · [V9.1](#v91-расширение-контекста-v5) · [V10](#v101-эвристический-аудит-v5) · [V11](#v11-сравнение-специализации-services-на-train) · [Stepik](#попытки-stepik) · [архив Qwen3](#архив-qwen3) · [карта файлов](#карта-файлов).
+Навигация: [протокол](#протокол-и-ограничения) · [EDA](#что-показала-eda) · [V1–V5](#основная-линия-v1v5) · [V6](#v6-проверка-абляций-и-метамоделей) · [V7](#v7-исправления-признаков-и-services) · [V8](#v80v82-прямое-извлечение-подстроки) · [V8.3a](#v83a-проверка-верхней-границы-по-разметке) · [V9](#v90-выбор-кандидата-на-уровне-диалога) · [V9.1](#v91-расширение-контекста-v5) · [V10](#v101-эвристический-аудит-v5) · [V11](#v11-сравнение-специализации-services-на-train) · [V12](#v12-изолированные-services-oof) · [Stepik](#попытки-stepik) · [архив Qwen3](#архив-qwen3) · [карта файлов](#карта-файлов).
+
+Исходники подходов находятся в [`approaches/`](approaches/README.md); это каталог архитектуры и карты модулей. Команды ниже запускаются из корня репозитория. Все версии перемещены в пакеты `approaches/{common,v1,v2,v3,v4,v5,v6,v7,v8,v9,v91,v10,v11,v12,qwen}`; новые расположения меняют fingerprints кэша, поэтому старые кэши не следует считать совместимыми — создавайте их заново.
 
 ## Протокол и ограничения
 
@@ -16,7 +18,7 @@
 
 ## Что показала EDA
 
-Агрегатный анализ train ([eda.py](eda.py)): **19 876 строк**, из них **6 778 с ценой**; в **6 757** случаях ответ — точная подстрока реплики покупателя. При этом **5 034** диалога с меткой `NONE` содержат числа, записанные цифрами, в репликах покупателя. Поэтому мы разделили задачу на извлечение исходных подстрок и контекстный выбор: наличие числа само по себе ещё не означает предложение цены.
+Агрегатный анализ train ([eda.py](approaches/common/eda.py)): **19 876 строк**, из них **6 778 с ценой**; в **6 757** случаях ответ — точная подстрока реплики покупателя. При этом **5 034** диалога с меткой `NONE` содержат числа, записанные цифрами, в репликах покупателя. Поэтому мы разделили задачу на извлечение исходных подстрок и контекстный выбор: наличие числа само по себе ещё не означает предложение цены.
 
 ## Основная линия V1–V5
 
@@ -52,7 +54,7 @@
 
 **Цель:** лучше различать предложение покупателя, историю и посторонние суммы по контексту. **Решение:** дообученный `cointegrated/rubert-tiny2` классифицирует существующих кандидатов, не генерирует ответ; вероятности смешиваются **50% энкодер + 50% V4**. Кандидаты и пороги сохранены: Goods / Realty **0.45**, Transport **0.50**, Services **0.25**.
 
-**Свидетельство:** **0.828840 OOF** получено смешиванием согласованных по строкам и кандидатам фолдов компонентов, а не завершённым сквозным запуском `v5.py evaluate`. Все пять фолдовых изменений macro-F1 относительно V4 положительны. Валидация — **0.839809**, очищенная — **0.839782**. В Services OOF F1 вырос **0.664317 → 0.679466**, число пропусков снизилось **135 → 99**, но ложных срабатываний стало больше: **150 → 177**. Это сохраняющийся компромисс, а не полностью решённая категория.
+**Свидетельство:** **0.828840 OOF** получено смешиванием согласованных по строкам и кандидатам фолдов компонентов, а не завершённым сквозным запуском `python -m approaches.v5.v5 evaluate`. Все пять фолдовых изменений macro-F1 относительно V4 положительны. Валидация — **0.839809**, очищенная — **0.839782**. В Services OOF F1 вырос **0.664317 → 0.679466**, число пропусков снизилось **135 → 99**, но ложных срабатываний стало больше: **150 → 177**. Это сохраняющийся компромисс, а не полностью решённая категория.
 
 ## V6: проверка абляций и метамоделей
 
@@ -89,14 +91,23 @@
 
 ```powershell
 # Необязательно: заранее построить или проверить кэш баз.
-.\generated\v5_env\Scripts\python.exe -B -u .\v6_base.py build
-.\generated\v5_env\Scripts\python.exe -B -u .\v6.py evaluate
-.\generated\v5_env\Scripts\python.exe -B -u .\v6.py validate --method hybrid
+.\generated\v5_env\Scripts\python.exe -B -u -m approaches.v6.v6_base build
+.\generated\v5_env\Scripts\python.exe -B -u -m approaches.v6.v6 evaluate
+.\generated\v5_env\Scripts\python.exe -B -u -m approaches.v6.v6 validate --method hybrid
 ```
 
 Холодная сборка **15 наборов** заняла **35.22 мин** в измеренном запуске; это не гарантия времени на другой машине. Кэш вероятностей хранится в игнорируемом `generated/v6/base/` и проверяется перед повторным использованием; без предварительного build нужные наборы строятся при оценке. Команды не создают новый ответ для test: evaluate использует только train, validate обучается на train и оценивает val.
 
-Для обучения и предсказания на test используйте краткий [пример API в README](README.md#воспроизведение-на-windows): `v6.predict(train_rows, test_rows, method="hybrid", cache_dir=...)`, затем `solution.write_answer(output, test_rows, predictions)`. У V6 нет команды `predict` в CLI. Для обучения gate используются обычные оценки train OOF по пяти фолдам; базовые модели обучаются на всех строках train для предсказания, а Services направляется по зафиксированному правилу выбора V5. При отсутствии кэша OOF выполняется обучение; обученные на полном train модели не сохраняются. Пример использует новый путь для файла ответа, не совпадающий с предыдущими отправками; он сверен с исходным кодом, но не запускался при обновлении документации. Сборка 15 наборов выше необязательна для вложенной оценки и не требуется для предсказания.
+### Обучение и повторное использование сохранённой модели
+
+Современный путь: [`train.py`](train.py) обучает V6 Hybrid и сохраняет локальный комплект модели в `generated/v6/model`; [`predict.py`](predict.py) загружает этот комплект и записывает ответ в `generated/v6/answer.csv`, не обучая модель заново. Комплект проверяется по manifest и runtime и предназначен только для доверенных локальных файлов ([реализация формата](approaches/v6/saved.py)); создание и проверка могут занять значительное время.
+
+```powershell
+.\generated\v5_env\Scripts\python.exe -B .\train.py --train .\train.csv --model .\generated\v6\model
+.\generated\v5_env\Scripts\python.exe -B .\predict.py --test .\test.csv --model .\generated\v6\model --output .\generated\v6\answer.csv
+```
+
+Это отдельные операции: сначала обучите и сохраните модель, затем используйте её для предсказаний. Устаревший [run_v6.py](run_v6.py) — совместимый одношаговый режим: он обучает модель заново и сразу предсказывает для test при каждом запуске, не сохраняя обученные веса. Ранее описанное поведение прямого API `v6.predict(train_rows, test_rows, method="hybrid", cache_dir=...)` также не сохраняло полные веса; это исторический вариант использования, а не новый workflow с `train.py` / `predict.py`. Для прямого API V6 по-прежнему нет отдельной команды `predict` в CLI. Сборка 15 наборов выше необязательна для вложенной оценки и не требуется для предсказания.
 
 ## V7: исправления признаков и Services
 
@@ -134,8 +145,8 @@
 Из корня проекта в подготовленном окружении, с локальным энкодером и приватными выборками:
 
 ```powershell
-.\generated\v5_env\Scripts\python.exe -B .\v7.py evaluate
-.\generated\v5_env\Scripts\python.exe -B .\v7.py validate --method context
+.\generated\v5_env\Scripts\python.exe -B -m approaches.v7.v7 evaluate
+.\generated\v5_env\Scripts\python.exe -B -m approaches.v7.v7 validate --method context
 ```
 
 evaluate использует только train; validate обучается на train и сравнивает выбранный вариант с контролями на val. Команды не создают ответ для test; вероятностный кэш остаётся в игнорируемом `generated/v7/`.
@@ -164,9 +175,9 @@ evaluate использует только train; validate обучается н
 **Воспроизведение** из корня проекта в подготовленном окружении с локальным энкодером и приватными выборками:
 
 ```powershell
-.\generated\v5_env\Scripts\python.exe -B .\v8_data.py audit
-.\generated\v5_env\Scripts\python.exe -B .\v8.py evaluate --compare-thresholds
-.\generated\v5_env\Scripts\python.exe -B .\v8.py validate --method qa --threshold 0
+.\generated\v5_env\Scripts\python.exe -B -m approaches.v8.v8_data audit
+.\generated\v5_env\Scripts\python.exe -B -m approaches.v8.v8 evaluate --compare-thresholds
+.\generated\v5_env\Scripts\python.exe -B -m approaches.v8.v8 validate --method qa --threshold 0
 ```
 
 audit и evaluate используют только train; validate обучается на train и оценивает полный и очищенный val. Команды не создают ответ для test; локальные артефакты остаются в игнорируемом `generated/v8/`.
@@ -205,7 +216,7 @@ audit и evaluate используют только train; validate обучае
 **Воспроизведение** из корня проекта в подготовленном окружении с приватным `train.csv`, проверенным локальным `generated/v5_encoder` и средой CUDA. Кэш остаётся в `generated/v9/`; при его отсутствии запускается обучение. При этой правке документации команда не запускалась:
 
 ```powershell
-generated/v5_env/Scripts/python.exe -B -u v9.py evaluate
+python -m approaches.v9.v9 evaluate
 ```
 
 ## V9.1: расширение контекста V5
@@ -234,7 +245,7 @@ generated/v5_env/Scripts/python.exe -B -u v9.py evaluate
 **Свидетельства и воспроизведение:** `generated/v91/analysis/report.json`, `generated/v91/input_audit/aggregate.json`, `generated/v91/train_run/stdout.txt` и `run_metadata.txt`. Ниже фактическая команда из метаданных (код выхода 0, около 93 мин); для проверки только кэша добавить `--cache-only`. При этой правке команда не запускалась:
 
 ```powershell
-generated\v5_env\Scripts\python.exe -B -u v91.py evaluate --method control --method wide --method three --method long --method marked --method priority
+python -m approaches.v91.v91 evaluate --method control --method wide --method three --method long --method marked --method priority
 ```
 
 ## V10.1: эвристический аудит V5
@@ -258,13 +269,13 @@ Verifier обучается на победителях V5 по вложенны
 Ограничения и воспроизведение: исторический grouped OOF получен **до усиления защиты путей и файлов кэша**. После правок проверена CPU-эквивалентность загрузки энкодера и головы, а также сверены контрольные результаты; верификатор подтвердил входной checksum и независимое совпадение пяти файлов кэша сильной модели. Из-за изменившихся хешей исходников старые кэши сильной модели нельзя переименовать или считать актуальными — при необходимости их надо пересобрать. Запуск из корня чистого проекта, после установки окружения и подготовки обоих энкодеров:
 
 ```powershell
-.\generated\v5_env\Scripts\python.exe -B .\v10.py evaluate --strong
+python -m approaches.v10.v10 evaluate --strong
 ```
 
 Для уже собранных и проверенных кэшей — необязательный прогрев без повторного обучения базовых/сильной моделей при промахе:
 
 ```powershell
-.\generated\v5_env\Scripts\python.exe -B .\v10.py evaluate --strong --cache-only
+python -m approaches.v10.v10 evaluate --strong --cache-only
 ```
 
 Verifier всё равно обучается на CPU; без `--cache-only` недостающие наборы могут запускать GPU-обучение. Для кэш-пропусков нужен пересчёт, старые кэши с прежними хешами не следует переименовывать или считать совместимыми. Команда выдаёт только агрегаты; персональные данные, диалоги, веса и локальные артефакты не публиковались.
@@ -272,8 +283,8 @@ Verifier всё равно обучается на CPU; без `--cache-only` н
 Для подготовки V10 используется второй локальный энкодер, `ai-forever/ruBert-base`, наряду с энкодером V5. Закреплённая ревизия связана с **не влитым PR SFconvertbot #8**; карточка модели заявляет Apache-2.0, но отдельного `LICENSE` в ревизии нет, а эквивалентность конвертации — утверждение автора PR. Это оговорка о происхождении, не юридическое заключение. Локальные файлы: веса **716 108 752 байта**, словарь **1 780 720**, конфигурация **590**, карточка **1 190**; всего **717 891 252 байта**. Подготовка требует сети, `--verify` работает локально; приватные данные и артефакты не публикуются. Парсер `prepare_v10.py` явно поддерживает `--prepare` и `--verify`:
 
 ```powershell
-.\generated\v5_env\Scripts\python.exe -I -S -B .\prepare_v10.py --prepare
-.\generated\v5_env\Scripts\python.exe -I -S -B .\prepare_v10.py --verify
+python -I -S -B .\approaches\v10\prepare_v10.py --prepare
+python -I -S -B .\approaches\v10\prepare_v10.py --verify
 ```
 
 **Парная валидация после усиления защиты:** единственный замороженный запуск зафиксирован в `generated/v10/validation/validation-fca646bdfd184900b76852b0cc7722b6.json` и `generated/v10/validation/run-20261215T150250Z.status.json`. Статус — `complete_verified`: сохранённый stdout совпадает с агрегатом, проверены 20 хешей исходников, арифметика, пересечения и неизменность не-Services; stderr пуст. Код завершения ОС не записан, поэтому не утверждаем, что известен exit code. Повторно используемая val — не независимый holdout.
@@ -304,21 +315,63 @@ V11.1 — только Services-нейросетевой компонент, н�
 **Воспроизведение** из корня чистого проекта, с приватным `train.csv`, средой `generated/v5_env` и CUDA с bfloat16. Подготовьте и проверьте оба локальных энкодера (подготовка требует сети):
 
 ```powershell
-.\generated\v5_env\Scripts\python.exe -I -S -B .\prepare_encoder.py
-.\generated\v5_env\Scripts\python.exe -I -S -B .\prepare_encoder.py --verify
-.\generated\v5_env\Scripts\python.exe -I -S -B .\prepare_v10.py --prepare
-.\generated\v5_env\Scripts\python.exe -I -S -B .\prepare_v10.py --verify
+python -I -S -B .\approaches\v5\prepare_encoder.py
+python -I -S -B .\approaches\v5\prepare_encoder.py --verify
+python -I -S -B .\approaches\v10\prepare_v10.py --prepare
+python -I -S -B .\approaches\v10\prepare_v10.py --verify
 ```
 
 Затем создайте проверенные базовые singleton OOF-кэши V6/V10 в `generated/v10/base/` и выполните оба запуска V11. Replay использует только существующие кэши и не переобучает:
 
 ```powershell
-.\generated\v5_env\Scripts\python.exe -B -u .\v10.py evaluate
-.\generated\v5_env\Scripts\python.exe -B -u .\v11.py evaluate
-.\generated\v5_env\Scripts\python.exe -B -u .\v11.py evaluate --cache-only
+python -m approaches.v10.v10 evaluate
+python -m approaches.v11.v11 evaluate
+python -m approaches.v11.v11 evaluate --cache-only
 ```
 
-V11 работает offline, читает только корневой train, требует существующие V10 singleton controls без их дообучения и пишет только локальные агрегаты/кэши. Не публикуются строки, идентификаторы, предсказания или веса. Исходники: [v11.py](v11.py), [v11_model.py](v11_model.py), [v11_metrics.py](v11_metrics.py).
+V11 работает offline, читает только корневой train, требует существующие V10 singleton controls без их дообучения и пишет только локальные агрегаты/кэши. Не публикуются строки, идентификаторы, предсказания или веса. Исходники: [v11.py](approaches/v11/v11.py), [v11_model.py](approaches/v11/v11_model.py), [v11_metrics.py](approaches/v11/v11_metrics.py).
+
+## V12: изолированные Services OOF
+
+Это измерение **Services-only** на том же полном grouped split: фолды назначены по всему train и затем спроецированы на Services. Каждый fit использует только Services из четырёх обучающих фолдов; прочие вертикали не входят в обучение. Пять фолдов, **4 356** Services-строк (560 положительных), из них **1 236** строк с несколькими текстами кандидатов (409 положительных). Один метод за запуск, фиксированные пороги: BCE/masked **>0.25**, role/choice/rank/tabular **>0.33**. Никакого смешивания моделей/оценок и постфактум подбора нет.
+
+| Метод | Seed | Services F1 | F1, multi-candidate |
+|---|---:|---:|---:|
+| BCE | 42 | 0.649682 | 0.628319 |
+| choice | 42 | **0.667209** | **0.657565** |
+| masked | 42 | 0.651649 | 0.630290 |
+| role (CPU) | 42 | 0.600196 | 0.583333 |
+| BCE | 137 | 0.650602 | 0.632402 |
+| choice | 137 | **0.667763** | **0.661345** |
+| masked | 137 | 0.650641 | 0.628378 |
+| tabular (CPU) | 42 | 0.557656 | 0.524194 |
+| rank (CPU) | 42 | 0.563143 | 0.509485 |
+
+Парное сравнение с pure BCE использует одинаковые seed, выровненные результаты, кластеры и paired bootstrap (2 000 повторов; ДИ описательные, без поправки на множественные сравнения). Для двух нейросетевых вариантов относительно BCE ДИ ΔF1 на полной Services-выборке включает ноль: choice +0.017528 [−0.000494, +0.036506] (seed 42) и +0.017161 [−0.001936, +0.036733] (137); masked +0.001968 [−0.018408, +0.024094] и +0.000039 [−0.020545, +0.020700]. На multi-candidate у choice ДИ не включает ноль: +0.029247 [+0.006803, +0.052536] и +0.028943 [+0.006269, +0.053795]; у masked включает: +0.001971 [−0.024080, +0.028993] и −0.004024 [−0.029646, +0.020770]. Это лишь подгрупповой результат, не доказательство общего улучшения. Для role, rank и tabular парный ДИ против BCE в этих свидетельствах не рассчитан.
+
+`choice` обучает выбор альтернатив на уровне диалога, суммирует вероятности повторов одного текста и принимает текст при сумме **>0.33**; `masked` сначала формирует BCE-метки по исходному точному тексту, затем заменяет все цифры на `0` в тексте и кандидатах, сохраняя числовые метаданные, и применяет строгий порог **>0.25** к вероятности вхождения (это не маскирование недопустимых вхождений).
+
+**Интерпретация:** это не независимый holdout и не новая проверка на val/test/Stepik; результаты относятся к разработческому OOF и не отменяют отбора/повторного использования обучающей выборки. V12 role не следует путать с **V5 Services** (компонент существующей смеси) или **V11.1** (Services-only нейросетевой компонент, смешанный с V4): V12 — отдельные, не смешиваемые варианты оценки. **Рекомендация не меняется: V6 Hybrid**, основание и оговорки — выше. Свидетельства: `generated/v12/comparison/EVIDENCE.md`, `generated/v12/report-role*.json`, `generated/v12/tabular/report.json`, `generated/v12/rank/final.stdout.log`.
+
+**Воспроизведение** из корня проекта в подготовленном `generated\v5_env`, с приватным `train.csv`; команды ниже не запускались при документировании:
+
+```powershell
+$env:OMP_NUM_THREADS = '1'
+$env:MKL_NUM_THREADS = '1'
+$env:OPENBLAS_NUM_THREADS = '1'
+$env:HF_HUB_OFFLINE = '1'
+$env:TRANSFORMERS_OFFLINE = '1'
+foreach ($method in @('bce', 'choice', 'masked')) {
+  foreach ($seed in @(42, 137)) {
+python -m approaches.v12.v12 evaluate --method $method --seed $seed
+  }
+}
+python -m approaches.v12.v12 evaluate --method role --seed 42
+python -m approaches.v12.v12_tabular evaluate
+python -m approaches.v12.v12_rank
+```
+
+Role, tabular и rank — CPU-варианты; нейросетевые методы требуют подготовленных локальных моделей и совместимого GPU-runtime. `python -m approaches.v12.v12_rank` читает пять завершённых и проверенных role-кэшей только **после** собственного rank-inference для парного сравнения, не для признаков; сначала запустите role без `--cache-only`. Role и rank должны запускаться с одинаковыми OMP/MKL/OpenBLAS значениями (здесь — по одному потоку), чтобы совпала идентичность runtime кэша. Для V12 повторное использование только проверенных кэшей: добавить `--cache-only` к `python -m approaches.v12.v12`; промах завершится ошибкой без обучения. Tabular/rank работают без score-кэша и при вызове обучают модель на каждом фолде. Все входы и выходы локальны; публикуются только агрегаты, без сырых текстов, приватных путей или идентификаторов.
 
 ## Попытки Stepik
 
@@ -350,22 +403,19 @@ V11 работает offline, читает только корневой train, 
 
 ## Карта файлов
 
-Указаны только файлы исходного кода; приватные данные и локальные артефакты не нужны для чтения ретроспективы. CSV с диалогами, разметкой и ответами остаются непубличными и исключены из репозитория.
+Подробная архитектурная карта: [approaches/README.md](approaches/README.md). Здесь перечислены модули исходного кода; приватные данные и локальные артефакты не нужны для чтения ретроспективы. CSV с диалогами, разметкой и ответами остаются непубличными и исключены из репозитория.
 
 | Подход / назначение | Файлы |
 |---|---|
-| EDA: агрегатный анализ разметки, подстрок и числовых отвлечений | [eda.py](eda.py) |
-| V1: правила; общий протокол фолдов и метрики | [prices.py](prices.py), [solution.py](solution.py) |
-| V2: логистический выбор кандидата | [selector.py](selector.py) |
-| V3: варианты границ, бустинг, смесь | [spans.py](spans.py), [boost.py](boost.py), [v3.py](v3.py) |
-| V4: focus-признаки и смесь | [focus.py](focus.py), [v4.py](v4.py) |
-| V5: дообучаемый энкодер, подготовка базы, смесь | [neural.py](neural.py), [prepare_encoder.py](prepare_encoder.py), [v5.py](v5.py) |
-| V6: базовые OOF и кэш, метамодели, абляции и hybrid | [v6_base.py](v6_base.py), [v6_meta.py](v6_meta.py), [v6.py](v6.py) |
-| V7: исправления признаков, Services-контекст и веса, сравнение вариантов | [v7_features.py](v7_features.py), [v7_services.py](v7_services.py), [v7.py](v7.py) |
-| V8: окна и смещения, извлечение подстроки, OOF и валидация | [v8_data.py](v8_data.py), [v8_model.py](v8_model.py), [v8.py](v8.py) |
-| V9: выбор кандидата на уровне диалога, обучаемый NONE, групповой OOF | [v9_model.py](v9_model.py), [v9.py](v9.py) |
-| V9.1: контекстные абляции V5, train OOF и проверка кэша | [v91_context.py](v91_context.py), [v91.py](v91.py), [neural.py](neural.py) |
-| V10: аудит Services, вложенный verifier, сильная замена/veto и подготовка энкодера | [v10_audit.py](v10_audit.py), [v10_verify.py](v10_verify.py), [v10_model.py](v10_model.py), [v10_strong.py](v10_strong.py), [v10.py](v10.py), [v10_validate.py](v10_validate.py), [prepare_v10.py](prepare_v10.py) |
-| Архив Qwen3: генерация, подготовка базы, классификатор на замороженных представлениях | [local_ask.py](local_ask.py), [prepare_qwen.py](prepare_qwen.py), [qwen_probe.py](qwen_probe.py) |
+| common: EDA и протокол/метрики | [eda.py](approaches/common/eda.py), [solution.py](approaches/common/solution.py) |
+| V1: правила | [prices.py](approaches/v1/prices.py) |
+| V2: логистический выбор кандидата | [selector.py](approaches/v2/selector.py) |
+| V3: варианты границ, бустинг, смесь | [spans.py](approaches/v3/spans.py), [boost.py](approaches/v3/boost.py), [v3.py](approaches/v3/v3.py) |
+| V4: focus-признаки и смесь | [focus.py](approaches/v4/focus.py), [v4.py](approaches/v4/v4.py) |
+| V5: дообучаемый энкодер, подготовка базы, смесь | [prepare_encoder.py](approaches/v5/prepare_encoder.py), [neural.py](approaches/v5/neural.py), [v5.py](approaches/v5/v5.py) |
+| V6–V11: модули по префиксу версии | [approaches/v6/](approaches/v6/README.md), [approaches/v7/](approaches/v7/README.md), [approaches/v8/](approaches/v8/README.md), [approaches/v9/](approaches/v9/README.md), [approaches/v91/](approaches/v91/README.md), [approaches/v10/](approaches/v10/README.md), [approaches/v11/](approaches/v11/README.md) |
+| V12: Services OOF и все модули | [v12.py](approaches/v12/v12.py), [v12_neural.py](approaches/v12/v12_neural.py), [v12_role.py](approaches/v12/v12_role.py), [v12_tabular.py](approaches/v12/v12_tabular.py), [v12_rank.py](approaches/v12/v12_rank.py) |
+| V10: подготовка дополнительного энкодера | [prepare_v10.py](approaches/v10/prepare_v10.py) |
+| Архив Qwen3: генерация, подготовка базы, классификатор на замороженных представлениях | [local_ask.py](approaches/qwen/local_ask.py), [prepare_qwen.py](approaches/qwen/prepare_qwen.py), [qwen_probe.py](approaches/qwen/qwen_probe.py) |
 
-Практические команды и окружение описаны в [README.md](README.md).
+Ветка проекта по умолчанию — `main`. Современный раздельный workflow: [train.py](train.py) сохраняет комплект модели в `generated/v6/model`, [predict.py](predict.py) загружает его и пишет `generated/v6/answer.csv`. Это отличается от legacy-обёртки [run_v6.py](run_v6.py), которая обучает и предсказывает за один запуск и не сохраняет веса. Карта подходов и расположение исходников: [approaches/README.md](approaches/README.md); подробные команды приведены выше.

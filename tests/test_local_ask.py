@@ -10,8 +10,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-import local_ask
-import solution
+import approaches.qwen as qwen_package
+from approaches.qwen import local_ask
+from approaches.common import solution
 
 
 def read_synthetic_csv(path):
@@ -186,7 +187,8 @@ class LocalAskTests(unittest.TestCase):
     def test_test_split_rejected_before_io_or_model(self):
         prepare = types.ModuleType("prepare_qwen")
         prepare.verify = Mock(side_effect=AssertionError("model access forbidden"))
-        with patch.dict(sys.modules, {"prepare_qwen": prepare}), \
+        with patch.object(qwen_package, "prepare_qwen", prepare, create=True), \
+             patch.dict(sys.modules, {"approaches.qwen.prepare_qwen": prepare}), \
              patch.object(solution, "read_rows", side_effect=AssertionError("read forbidden")) as read, \
              patch.object(solution, "write_answer", side_effect=AssertionError("write forbidden")) as write, \
              patch.object(local_ask, "block_network"):
@@ -249,7 +251,8 @@ class LocalAskTests(unittest.TestCase):
                  patch.object(local_ask.importlib.metadata, "version", return_value="synthetic"), \
                  patch.object(solution, "read_rows", return_value=rows) as read, \
                  patch.object(solution, "score", return_value={}), \
-                 patch.dict(sys.modules, {"prepare_qwen": prepare, "torch": torch,
+                 patch.object(qwen_package, "prepare_qwen", prepare, create=True), \
+                 patch.dict(sys.modules, {"approaches.qwen.prepare_qwen": prepare, "torch": torch,
                                           "transformers": transformers}):
                 self.assertEqual(local_ask.main(["val", "--balanced"]), 0)
             read.assert_called_once_with(root / "val.csv")
@@ -331,7 +334,8 @@ class LocalAskTests(unittest.TestCase):
                  patch.object(solution, "score", return_value={}), \
                  patch.object(local_ask, "block_network"), \
                  patch.object(local_ask.importlib.metadata, "version", return_value="synthetic"), \
-                 patch.dict(sys.modules, {"prepare_qwen": prepare, "torch": torch,
+                 patch.object(qwen_package, "prepare_qwen", prepare, create=True), \
+                 patch.dict(sys.modules, {"approaches.qwen.prepare_qwen": prepare, "torch": torch,
                                           "transformers": transformers}):
                 with self.assertRaisesRegex(RuntimeError, "synthetic interruption"):
                     local_ask.main(["val"])
@@ -400,7 +404,8 @@ class LocalAskTests(unittest.TestCase):
                  patch.object(solution, "read_rows", side_effect=lambda path: current["rows"]) as read, \
                  patch.object(local_ask, "save_checkpoint", wraps=local_ask.save_checkpoint) as save, \
                  patch.object(solution, "score", return_value={}), \
-                 patch.dict(sys.modules, {"prepare_qwen": prepare, "torch": torch,
+                 patch.object(qwen_package, "prepare_qwen", prepare, create=True), \
+                 patch.dict(sys.modules, {"approaches.qwen.prepare_qwen": prepare, "torch": torch,
                                           "transformers": transformers}):
                 for (rows, ver), key in zip(cases, keys):
                     current.update(rows=rows, versions=ver)

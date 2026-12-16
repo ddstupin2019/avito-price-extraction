@@ -18,7 +18,7 @@ from pathlib import Path
 from types import MappingProxyType, ModuleType, SimpleNamespace
 from unittest.mock import Mock, patch
 
-import prepare_v10
+from approaches.v10 import prepare_v10
 
 
 class AssetTests(unittest.TestCase):
