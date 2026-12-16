@@ -1,6 +1,6 @@
 """Experimental frozen-Qwen scorer; NOT integrated into or replacing V5.
 
-Use generated/v5_env/Scripts/python.exe -B -m approaches.qwen.qwen_probe --self-check for the
+Use python -B -m approaches.qwen.qwen_probe --self-check for the
 synthetic CPU check only. --validate runs train.csv -> val.csv only, saving
 aggregate evidence and ignored anonymous candidate probabilities exclusively in
 generated/qwen_probe/. Completed stages resume without retraining. Candidate
@@ -512,7 +512,7 @@ def _sources(root):
 def _validate():
     """Single frozen train->val comparison, resumable at completed model stages.
 
-    Run with generated/v5_env/Scripts/python.exe -B -m approaches.qwen.qwen_probe --validate.
+    Run with python -B -m approaches.qwen.qwen_probe --validate.
     Do not launch concurrently. A run.lock prevents duplicate execution; after an
     interrupted/killed process, verify its PID is no longer alive before removing
     the stale lock and rerunning the same command. No setting/search switches.

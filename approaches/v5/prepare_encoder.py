@@ -1,8 +1,8 @@
 r"""Prepare one pinned public Russian BERT checkpoint; Python 3.11+, stdlib only.
 
 Run (no installation, site packages, bytecode, user-site or PYTHON* injection):
-    .venv\Scripts\python.exe -I -S -B approaches/v5/prepare_encoder.py
-    .venv\Scripts\python.exe -I -S -B approaches/v5/prepare_encoder.py --verify
+    python -I -S -B approaches/v5/prepare_encoder.py
+    python -I -S -B approaches/v5/prepare_encoder.py --verify
 
 The second command is strictly offline/read-only. Output is fixed to this script's
 generated/v5_encoder/. Existing corrupt files are refused, never overwritten.

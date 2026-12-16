@@ -1,6 +1,6 @@
 """V5 CLI: a fixed blend of the V4 comparator and neural probabilities.
 
-Run with the project interpreter: ``.venv/Scripts/python -m approaches.v5.v5 {evaluate,validate,predict}``.
+Run with the project interpreter: ``python -m approaches.v5.v5 {evaluate,validate,predict}``.
 Candidate extraction and selection use the frozen V3 production rules.
 """
 

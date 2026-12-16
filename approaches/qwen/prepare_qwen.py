@@ -1,6 +1,6 @@
 """Pinned public Qwen3-1.7B preparation, stdlib only; no model execution.
 
-Run with generated/v5_env/Scripts/python.exe -I -S -B approaches/qwen/prepare_qwen.py.
+Run with python -I -S -B approaches/qwen/prepare_qwen.py.
 Offline CLI: python -I -S -B approaches/qwen/prepare_qwen.py --verify
 Consumer: from approaches.qwen.prepare_qwen import verify; model_directory = verify()
 

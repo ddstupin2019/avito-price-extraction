@@ -1,6 +1,6 @@
 """V4 CLI: fixed half-V3, half-focus candidate probabilities.
 
-Run with the project interpreter: ``.venv/Scripts/python -m approaches.v4.v4 {evaluate,validate,predict}``.
+Run with the project interpreter: ``python -m approaches.v4.v4 {evaluate,validate,predict}``.
 All thresholds and candidate selection remain the frozen V3 production rules.
 """
 

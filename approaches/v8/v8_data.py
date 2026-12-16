@@ -30,7 +30,7 @@ Extraction slices original text, preserving case, punctuation and internal
 whitespace. No decoding, trimming, normalization, regex or candidate search.
 
 Run the aggregate-only, train-only CPU audit with the supplied environment:
-    generated/v5_env/Scripts/python.exe -B -m approaches.v8.v8_data audit
+    python -B -m approaches.v8.v8_data audit
 It also runs synthetic contract tests and writes only generated/v8/audit/.
 """
 

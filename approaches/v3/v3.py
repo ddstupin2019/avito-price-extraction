@@ -1,6 +1,6 @@
 """V3 CLI for expanded candidate extraction and probability models.
 
-Run with the project interpreter: ``.venv/Scripts/python -m approaches.v3.v3 {evaluate,validate,predict}``.
+Run with the project interpreter: ``python -m approaches.v3.v3 {evaluate,validate,predict}``.
 """
 
 from __future__ import annotations

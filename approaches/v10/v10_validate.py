@@ -8,7 +8,7 @@ IDs are used only for grouping/cache provenance and overlap accounting, never as
 model inputs. Prediction targets and all non-whitelisted fields are discarded.
 
 CLI (after separate approval of the latest sources):
-  generated\\v5_env\\Scripts\\python.exe -B -m approaches.v10.v10_validate
+  python -B -m approaches.v10.v10_validate
 No arguments other than --help; only ROOT/train.csv and ROOT/val.csv are read as
 datasets. Requires the existing V5 runtime, both prepared local encoders, and
 five valid singleton OOF caches in generated/v10/base, fingerprinted for the

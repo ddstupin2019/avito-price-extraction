@@ -87,13 +87,13 @@
 
 ### Воспроизведение V6
 
-Из корня проекта в подготовленном `generated/v5_env`, с локальной базой энкодера и приватными обучающей и валидационной выборками:
+Из корня проекта в активированном подготовленном окружении, с локальной базой энкодера и приватными обучающей и валидационной выборками:
 
 ```powershell
 # Необязательно: заранее построить или проверить кэш баз.
-.\generated\v5_env\Scripts\python.exe -B -u -m approaches.v6.v6_base build
-.\generated\v5_env\Scripts\python.exe -B -u -m approaches.v6.v6 evaluate
-.\generated\v5_env\Scripts\python.exe -B -u -m approaches.v6.v6 validate --method hybrid
+python -B -u -m approaches.v6.v6_base build
+python -B -u -m approaches.v6.v6 evaluate
+python -B -u -m approaches.v6.v6 validate --method hybrid
 ```
 
 Холодная сборка **15 наборов** заняла **35.22 мин** в измеренном запуске; это не гарантия времени на другой машине. Кэш вероятностей хранится в игнорируемом `generated/v6/base/` и проверяется перед повторным использованием; без предварительного build нужные наборы строятся при оценке. Команды не создают новый ответ для test: evaluate использует только train, validate обучается на train и оценивает val.
@@ -103,8 +103,8 @@
 Современный путь: [`train.py`](train.py) обучает V6 Hybrid и сохраняет локальный комплект модели в `generated/v6/model`; [`predict.py`](predict.py) загружает этот комплект и записывает ответ в `generated/v6/answer.csv`, не обучая модель заново. Комплект проверяется по manifest и runtime и предназначен только для доверенных локальных файлов ([реализация формата](approaches/v6/saved.py)); создание и проверка могут занять значительное время.
 
 ```powershell
-.\generated\v5_env\Scripts\python.exe -B .\train.py --train .\train.csv --model .\generated\v6\model
-.\generated\v5_env\Scripts\python.exe -B .\predict.py --test .\test.csv --model .\generated\v6\model --output .\generated\v6\answer.csv
+python -B train.py --train train.csv --model generated/v6/model
+python -B predict.py --test test.csv --model generated/v6/model --output generated/v6/answer.csv
 ```
 
 Это отдельные операции: сначала обучите и сохраните модель, затем используйте её для предсказаний. Устаревший [run_v6.py](run_v6.py) — совместимый одношаговый режим: он обучает модель заново и сразу предсказывает для test при каждом запуске, не сохраняя обученные веса. Ранее описанное поведение прямого API `v6.predict(train_rows, test_rows, method="hybrid", cache_dir=...)` также не сохраняло полные веса; это исторический вариант использования, а не новый workflow с `train.py` / `predict.py`. Для прямого API V6 по-прежнему нет отдельной команды `predict` в CLI. Сборка 15 наборов выше необязательна для вложенной оценки и не требуется для предсказания.
@@ -145,8 +145,8 @@
 Из корня проекта в подготовленном окружении, с локальным энкодером и приватными выборками:
 
 ```powershell
-.\generated\v5_env\Scripts\python.exe -B -m approaches.v7.v7 evaluate
-.\generated\v5_env\Scripts\python.exe -B -m approaches.v7.v7 validate --method context
+python -B -m approaches.v7.v7 evaluate
+python -B -m approaches.v7.v7 validate --method context
 ```
 
 evaluate использует только train; validate обучается на train и сравнивает выбранный вариант с контролями на val. Команды не создают ответ для test; вероятностный кэш остаётся в игнорируемом `generated/v7/`.
@@ -175,9 +175,9 @@ evaluate использует только train; validate обучается н
 **Воспроизведение** из корня проекта в подготовленном окружении с локальным энкодером и приватными выборками:
 
 ```powershell
-.\generated\v5_env\Scripts\python.exe -B -m approaches.v8.v8_data audit
-.\generated\v5_env\Scripts\python.exe -B -m approaches.v8.v8 evaluate --compare-thresholds
-.\generated\v5_env\Scripts\python.exe -B -m approaches.v8.v8 validate --method qa --threshold 0
+python -B -m approaches.v8.v8_data audit
+python -B -m approaches.v8.v8 evaluate --compare-thresholds
+python -B -m approaches.v8.v8 validate --method qa --threshold 0
 ```
 
 audit и evaluate используют только train; validate обучается на train и оценивает полный и очищенный val. Команды не создают ответ для test; локальные артефакты остаются в игнорируемом `generated/v8/`.
@@ -312,7 +312,7 @@ V11.1 — только Services-нейросетевой компонент, н�
 
 Только train использовался для этого сравнения: **val/test и Stepik не оценивались**. Снимок свидетельств сделан **до добавления выбранного GPU/драйвера и fingerprint V6 в ключ кэша**; результаты не следует считать подтверждёнными кэшами, созданными после этого изменения. Выполнены 10 свежих результатов (5 фолдов × 2 seed) и отдельный replay с `--cache-only`; новые кэши требуют перестроения. Математика модели и метрик не менялась.
 
-**Воспроизведение** из корня чистого проекта, с приватным `train.csv`, средой `generated/v5_env` и CUDA с bfloat16. Подготовьте и проверьте оба локальных энкодера (подготовка требует сети):
+**Воспроизведение** из корня чистого проекта, с приватным `train.csv`, активированным подготовленным окружением и CUDA с bfloat16. Подготовьте и проверьте оба локальных энкодера (подготовка требует сети):
 
 ```powershell
 python -I -S -B .\approaches\v5\prepare_encoder.py
@@ -353,7 +353,7 @@ V11 работает offline, читает только корневой train, 
 
 **Интерпретация:** это не независимый holdout и не новая проверка на val/test/Stepik; результаты относятся к разработческому OOF и не отменяют отбора/повторного использования обучающей выборки. V12 role не следует путать с **V5 Services** (компонент существующей смеси) или **V11.1** (Services-only нейросетевой компонент, смешанный с V4): V12 — отдельные, не смешиваемые варианты оценки. **Рекомендация не меняется: V6 Hybrid**, основание и оговорки — выше. Свидетельства: `generated/v12/comparison/EVIDENCE.md`, `generated/v12/report-role*.json`, `generated/v12/tabular/report.json`, `generated/v12/rank/final.stdout.log`.
 
-**Воспроизведение** из корня проекта в подготовленном `generated\v5_env`, с приватным `train.csv`; команды ниже не запускались при документировании:
+**Воспроизведение** из корня проекта в активированном подготовленном окружении, с приватным `train.csv`; команды ниже не запускались при документировании:
 
 ```powershell
 $env:OMP_NUM_THREADS = '1'

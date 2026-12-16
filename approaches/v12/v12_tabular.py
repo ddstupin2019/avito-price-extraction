@@ -328,7 +328,7 @@ def _sources():
 def _load_dependencies():
     """Preload runtime code/metadata before denying all generated-file reads.
 
-    The documented interpreter's site-packages live in generated/v5_env. Keep
+    The active interpreter's site-packages may live in a generated directory. Keep
     _audit strict rather than granting an exception to generated directories.
     This runs only inside main's CPU limits, before any dataset or output IO.
     """
